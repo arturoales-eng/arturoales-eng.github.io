@@ -1,0 +1,958 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Calculadoras clínicas</title>
+<meta name="description" content="Calculadoras y puntajes de riesgo de cardiología y medicina interna, gratuitos, con fórmulas contrastadas con sus fuentes.">
+<meta name="author" content="Dr. Arturo Ojeda">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Newsreader:wght@500;600&display=swap">
+<style>
+/* Plan: paleta clínica fría (azul petróleo sobre gris azulado), serif para títulos, sans para datos, mono para cifras.
+   Disposición: lista de herramientas desplegables en una sola columna, resultado al pie de cada formulario. */
+:root{
+  --bg:#f2f5f7; --surface:#ffffff; --ink:#13232d; --muted:#52646f; --line:#d2dce2;
+  --accent:#0a5d75; --accent-ink:#ffffff; --accent-soft:#e0eff3;
+  --ok:#1b7a4a; --ok-soft:#e2f3ea; --warn:#955700; --warn-soft:#fbefd8; --crit:#b3261e; --crit-soft:#fbe4e2;
+  --font-display:'Newsreader',Georgia,'Times New Roman',serif;
+  --font-body:'IBM Plex Sans',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --font-num:'IBM Plex Mono',ui-monospace,Menlo,Consolas,monospace;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#0d1920; --surface:#14252e; --ink:#e4edf1; --muted:#9db0ba; --line:#27424e;
+    --accent:#62c2dc; --accent-ink:#06222b; --accent-soft:#17323d;
+    --ok:#5cc58b; --ok-soft:#143325; --warn:#e6a83c; --warn-soft:#3a2c10; --crit:#ff8a80; --crit-soft:#3d1a18;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0d1920; --surface:#14252e; --ink:#e4edf1; --muted:#9db0ba; --line:#27424e;
+  --accent:#62c2dc; --accent-ink:#06222b; --accent-soft:#17323d;
+  --ok:#5cc58b; --ok-soft:#143325; --warn:#e6a83c; --warn-soft:#3a2c10; --crit:#ff8a80; --crit-soft:#3d1a18;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 var(--font-body);-webkit-text-size-adjust:100%}
+a{color:var(--accent)}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.wrap{max-width:780px;margin:0 auto;padding:22px 16px 56px}
+h1{font-family:var(--font-display);font-weight:600;font-size:clamp(1.9rem,6.4vw,2.7rem);line-height:1.08;margin:0 0 8px;text-wrap:balance}
+.lead{margin:0 0 6px;color:var(--muted);max-width:62ch}
+.stamp{display:inline-block;font-family:var(--font-num);font-size:.78rem;color:var(--muted);border:1px solid var(--line);border-radius:6px;padding:3px 8px;margin:6px 0 18px}
+.warnbox{background:var(--warn-soft);border:1px solid var(--warn);color:var(--ink);border-radius:10px;padding:10px 14px;font-size:.9rem;margin:0 0 18px}
+.search input{width:100%;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);font:inherit}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 6px}
+.chip{border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:7px 14px;border-radius:999px;font:inherit;font-size:.9rem;cursor:pointer}
+.chip[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.count{color:var(--muted);font-size:.85rem;margin:0 0 12px}
+.is-hidden{display:none!important}
+details.tool{background:var(--surface);border:1px solid var(--line);border-radius:12px;margin:0 0 10px;overflow:hidden}
+details.tool[open]{border-color:var(--accent)}
+details.tool>summary{list-style:none;cursor:pointer;display:flex;gap:12px;align-items:center;padding:14px 16px}
+details.tool>summary::-webkit-details-marker{display:none}
+details.tool>summary::after{content:"";flex:none;width:9px;height:9px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg);transition:transform .15s}
+details.tool[open]>summary::after{transform:rotate(-135deg)}
+.head{flex:1;min-width:0}
+.name{display:block;font-family:var(--font-display);font-size:1.22rem;font-weight:600;line-height:1.2}
+.desc{display:block;color:var(--muted);font-size:.9rem}
+.tag{flex:none;font-size:.72rem;letter-spacing:.02em;border:1px solid var(--line);border-radius:999px;padding:2px 9px;color:var(--muted)}
+.body{padding:4px 16px 18px;border-top:1px solid var(--line)}
+.fields{display:grid;grid-template-columns:1fr;gap:12px 16px;margin:14px 0}
+@media (min-width:600px){.fields{grid-template-columns:1fr 1fr}.fields .chk,.fields .grp{grid-column:1/-1}}
+.fld label{display:block;font-size:.88rem;font-weight:500;margin:0 0 4px}
+.fld small{display:block;color:var(--muted);font-size:.8rem;margin-top:3px}
+.num{display:flex;gap:8px;align-items:center}
+.num input,.fld select,.num select{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:inherit;font-family:var(--font-num);font-variant-numeric:tabular-nums}
+.fld select{font-family:var(--font-body)}
+.num select{width:auto;flex:none;font-family:var(--font-body);font-size:.9rem}
+.unit{flex:none;color:var(--muted);font-size:.9rem;min-width:3.2em}
+.grp{font-size:.78rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin-top:6px;padding-top:6px;border-top:1px dashed var(--line)}
+.chk{display:flex;gap:10px;align-items:flex-start;padding:8px 10px;border:1px solid var(--line);border-radius:8px;cursor:pointer;background:var(--bg)}
+.chk input{margin:3px 0 0;width:18px;height:18px;flex:none;accent-color:var(--accent)}
+.chk span{font-size:.93rem}
+.chk small{display:block;color:var(--muted);font-size:.8rem}
+.result{margin-top:6px;padding:14px;border-radius:10px;background:var(--accent-soft)}
+.result .msg{margin:0;font-size:.93rem}
+.result .err{color:var(--crit);font-weight:500}
+.tiles{display:flex;flex-wrap:wrap;gap:10px}
+.tile{flex:1 1 150px;background:var(--surface);border:1px solid var(--line);border-left:6px solid var(--muted);border-radius:10px;padding:9px 12px}
+.tile.ok{border-left-color:var(--ok);background:var(--ok-soft)}
+.tile.warn{border-left-color:var(--warn);background:var(--warn-soft)}
+.tile.crit{border-left-color:var(--crit);background:var(--crit-soft)}
+.tl{display:block;font-size:.78rem;color:var(--muted);font-weight:500}
+.tv{display:block;font-family:var(--font-num);font-size:1.7rem;font-weight:500;font-variant-numeric:tabular-nums;line-height:1.25}
+.ts{display:block;font-size:.82rem}
+.notes{margin:12px 0 0;padding:0;list-style:none;display:grid;gap:8px}
+.notes li{font-size:.92rem}
+.actions{display:flex;gap:8px;margin-top:12px}
+.btn{border:1px solid var(--accent);background:transparent;color:var(--accent);border-radius:8px;padding:7px 12px;font:inherit;font-size:.86rem;cursor:pointer}
+.refs{margin-top:16px;font-size:.84rem;color:var(--muted)}
+.refs h3{font-size:.78rem;text-transform:uppercase;letter-spacing:.06em;margin:0 0 6px}
+.refs ol{margin:0;padding-left:20px;display:grid;gap:3px}
+.meta{margin:10px 0 0;font-family:var(--font-num);font-size:.76rem;color:var(--muted)}
+.foot{margin-top:28px;font-size:.84rem;color:var(--muted);display:grid;gap:8px}
+.empty{padding:24px;text-align:center;color:var(--muted);border:1px dashed var(--line);border-radius:12px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Calculadoras clínicas</h1>
+    <p class="lead">Puntajes de riesgo y cálculos de cardiología y medicina interna. Cada herramienta muestra su fuente, su versión y la fecha en que se contrastó.</p>
+    <span class="stamp">Fuentes contrastadas el 27/11/2026 · versión 0.2</span>
+    <p class="warnbox"><strong>Herramienta de apoyo.</strong> No reemplaza el juicio clínico ni los protocolos locales. Verifique cada resultado antes de usarlo con un paciente. Esta versión aún no tuvo validación independiente.</p>
+  </header>
+
+  <div class="search"><input id="q" type="search" placeholder="Buscar: fibrilación, riñón, hígado, QT…" aria-label="Buscar herramienta" autocomplete="off"></div>
+  <div class="chips" id="chips" role="group" aria-label="Filtrar por área"></div>
+  <p class="count" id="count" aria-live="polite"></p>
+  <main id="list"></main>
+  <div class="empty is-hidden" id="empty">No hay herramientas que coincidan con la búsqueda.</div>
+
+  <footer class="foot">
+    <p><strong>Pendientes:</strong> GRACE, MAGGIC, SCORE2, PREVENT y PRECISE-DAPT no se incluyen porque no se pudo contrastar su fórmula o tabla completa con la fuente original. EuroSCORE II se retiró por restricciones de uso del Royal Papworth Hospital (no permite uso comercial ni derivados sin autorización escrita).</p>
+    <p>Las fórmulas matemáticas se reproducen con redacción propia y con cita de la fuente. Las guías se actualizan: revise la versión y la fecha de cada herramienta.</p>
+    <p><strong>Privacidad:</strong> los cálculos se hacen en su navegador. Los datos que ingresa no se envían ni se guardan.</p>
+    <p><strong>Autoría y contacto:</strong> Dr. Arturo Ojeda, residente de cardiología y especialista en medicina interna y medicina del trabajo (Paraguay). Sitio gratuito y sin fines comerciales. Para reportar un error o sugerir una herramienta: <a href="mailto:arturoalesroman@gmail.com">arturoalesroman@gmail.com</a>.</p>
+  </footer>
+</div>
+
+<script>
+/* CALC-START */
+const fmt=(n,d)=>n.toLocaleString('es-PY',{minimumFractionDigits:d||0,maximumFractionDigits:d||0});
+const clamp=(x,lo,hi)=>Math.min(hi,Math.max(lo,x));
+const Calc={};
+
+Calc.cha=function(v){
+  if(v.edad==null) return {missing:['edad']};
+  const va=(v.icc?1:0)+(v.hta?1:0)+(v.dm?1:0)+(v.acv?2:0)+(v.vasc?1:0)+(v.edad>=75?2:(v.edad>=65?1:0));
+  const tiles=[{label:'CHA₂DS₂-VA',value:String(va),sub:'sin punto por sexo · ESC 2024',level:va>=2?'crit':(va===1?'warn':'ok')}];
+  const notes=[];
+  if(va>=2) notes.push('Con 2 puntos o más, la guía ESC/EACTS 2024 recomienda anticoagulación oral, preferentemente un anticoagulante oral directo, salvo prótesis valvular mecánica o estenosis mitral moderada a grave.');
+  else if(va===1) notes.push('Con 1 punto, la guía ESC/EACTS 2024 indica considerar la anticoagulación oral.');
+  else notes.push('Con 0 puntos corresponde a bajo riesgo tromboembólico. La fuente consultada no describe una recomendación específica de anticoagulación para este puntaje.');
+  let vasc=null;
+  if(v.sexo){
+    const f=v.sexo==='F';
+    vasc=va+(f?1:0);
+    const t2=f?3:2, t1=f?2:1;
+    tiles.push({label:'CHA₂DS₂-VASc',value:String(vasc),sub:'con punto por sexo femenino · ESC 2020',level:vasc>=t2?'crit':(vasc>=t1?'warn':'ok')});
+    notes.push('Guía ESC 2020: se recomienda anticoagular con '+t2+' puntos o más ('+(f?'mujeres':'varones')+', clase I, nivel A) y se debe considerar con '+t1+' punto'+(t1>1?'s':'')+' (clase IIa, nivel B).');
+  } else notes.push('Elija el sexo para calcular también CHA₂DS₂-VASc.');
+  return {tiles,notes,raw:{va,vasc}};
+};
+
+Calc.hasbled=function(v){
+  const keys=['hta','renal','hepat','acv','sang','inr','edad','drog','alc'];
+  const s=keys.reduce((a,k)=>a+(v[k]?1:0),0);
+  const rates=[1.13,1.02,1.88,3.74,8.70,12.50];
+  const rate=rates[Math.min(s,5)];
+  const tiles=[
+    {label:'HAS-BLED',value:String(s),sub:s>=3?'riesgo alto (≥3)':'riesgo no alto (<3)',level:s>=3?'crit':(s===2?'warn':'ok')},
+    {label:'Sangrados mayores',value:fmt(rate,2),sub:'por 100 pacientes-año'+(s>=5?' (5 o más: datos escasos)':''),level:s>=3?'crit':(s===2?'warn':'ok')}
+  ];
+  const notes=[
+    'La guía ESC/EACTS 2024 indica no usar los puntajes de sangrado para decidir si se inicia o se suspende la anticoagulación. Sirven para identificar factores de sangrado modificables y detectar pacientes (≥3 puntos) que merecen una revisión clínica más temprana y frecuente.',
+    'Las tasas provienen de la cohorte original de derivación y validación; pueden diferir en poblaciones actuales.'
+  ];
+  return {tiles,notes,raw:{s,rate}};
+};
+
+Calc.heart=function(v){
+  const miss=[];
+  if(v.hist==null)miss.push('hist'); if(v.ecg==null)miss.push('ecg'); if(v.edad==null)miss.push('edad'); if(v.trop==null)miss.push('trop');
+  if(miss.length) return {missing:miss};
+  const h=+v.hist,e=+v.ecg,t=+v.trop;
+  const a=v.edad>=65?2:(v.edad>=45?1:0);
+  const nrf=['rf_hta','rf_col','rf_dm','rf_ob','rf_tab','rf_fam'].reduce((x,k)=>x+(v[k]?1:0),0);
+  const r=(v.rf_ateros||nrf>=3)?2:(nrf>=1?1:0);
+  const s=h+e+a+r+t;
+  let cat,risk,level;
+  if(s<=3){cat='Riesgo bajo';risk='0,6 – 1,7 %';level='ok';}
+  else if(s<=6){cat='Riesgo intermedio';risk='16,6 %';level='warn';}
+  else {cat='Riesgo alto';risk='50,1 %';level='crit';}
+  const tiles=[
+    {label:'HEART',value:s+' / 10',sub:cat,level},
+    {label:'Eventos cardíacos mayores a 6 semanas',value:risk,sub:'cohorte de validación prospectiva',level}
+  ];
+  const notes=[
+    'Componentes: historia '+h+', ECG '+e+', edad '+a+', factores de riesgo '+r+', troponina '+t+'.',
+    'Un puntaje de 3 o menos es el punto de corte habitual de bajo riesgo, pero ese grupo no está libre de eventos. La conducta depende del protocolo institucional y del juicio clínico.',
+    'La valoración de la historia es subjetiva y es el componente que más varía entre observadores.'
+  ];
+  return {tiles,notes,raw:{s,h,e,a,r,t}};
+};
+
+Calc.wells=function(v){
+  const w=[['dvt',3],['pe',3],['fc',1.5],['inm',1.5],['prev',1.5],['hemo',1],['can',1]];
+  const s=w.reduce((a,x)=>a+(v[x[0]]?x[1]:0),0);
+  const tres=s<2?'Probabilidad baja':(s<=6?'Probabilidad moderada':'Probabilidad alta');
+  const dos=s<=4?'EP improbable':'EP probable';
+  const lv=s<2?'ok':(s<=6?'warn':'crit');
+  const tiles=[
+    {label:'Wells',value:fmt(s,1),sub:'puntos',level:lv},
+    {label:'Tres niveles',value:tres,sub:'bajo <2 · moderado 2–6 · alto >6',level:lv},
+    {label:'Dos niveles',value:dos,sub:'improbable ≤4 · probable >4',level:s<=4?'ok':'crit'}
+  ];
+  const notes=[
+    s<=4?'Con EP improbable, el siguiente paso habitual es el dímero D (o los criterios PERC en atención primaria): si es negativo, se descarta la embolia pulmonar.':'Con EP probable, el camino habitual es ir a imagen (angiotomografía), según el protocolo local.',
+    'El ítem «diagnóstico alternativo menos probable que EP» es un juicio clínico no estandarizado y condiciona buena parte del resultado.',
+    'La prevalencia de EP en cada categoría varía entre cohortes; consulte el estudio de derivación y su validación local.'
+  ];
+  return {tiles,notes,raw:{s,tres,dos}};
+};
+
+Calc.curb=function(v){
+  const crb=(v.conf?1:0)+(v.fr?1:0)+(v.pa?1:0)+(v.edad65?1:0);
+  const curb=crb+(v.urea?1:0);
+  const c=curb<=1?['Riesgo bajo','menos de 3 %','ok']:(curb===2?['Riesgo intermedio','3 a 15 %','warn']:['Riesgo alto','más de 15 %','crit']);
+  const p=crb===0?['Riesgo bajo','menos de 1 %','ok']:(crb<=2?['Riesgo intermedio','1 a 10 %','warn']:['Riesgo alto','más de 10 %','crit']);
+  const tiles=[
+    {label:'CURB-65 (hospital)',value:String(curb),sub:c[0]+' · mortalidad '+c[1],level:c[2]},
+    {label:'CRB-65 (atención primaria, sin urea)',value:String(crb),sub:p[0]+' · mortalidad a 30 días '+p[1],level:p[2]}
+  ];
+  const man=curb<=1?'NICE 2025 sugiere el alta a domicilio con derivación a atención primaria y consejos de seguridad.':(curb===2?'NICE 2025 sugiere unidad de ingreso virtual, atención urgente ambulatoria del mismo día, hospital en domicilio o ingreso convencional.':'NICE 2025 sugiere ingreso hospitalario, con derivación a cuidados críticos si corresponde.');
+  const notes=[
+    man,
+    'El juicio clínico prevalece sobre el puntaje: comorbilidades, embarazo, saturación de oxígeno muy baja o complicaciones pleurales pueden indicar mayor gravedad con un puntaje bajo. Los signos de sepsis o de falla cardiorrespiratoria requieren derivación hospitalaria sin importar el puntaje.'
+  ];
+  return {tiles,notes,raw:{curb,crb}};
+};
+
+Calc.ckd=function(v){
+  const miss=[];
+  if(!v.sexo)miss.push('sexo'); if(v.edad==null)miss.push('edad'); if(v.cr==null)miss.push('cr');
+  if(miss.length) return {missing:miss};
+  if(v.edad<18) return {error:'La ecuación CKD-EPI 2021 se validó en adultos (18 años o más).'};
+  const f=v.sexo==='F';
+  const k=f?0.7:0.9, al=f?-0.241:-0.302;
+  const r=v.cr/k;
+  const egfr=142*Math.pow(Math.min(r,1),al)*Math.pow(Math.max(r,1),-1.2)*Math.pow(0.9938,v.edad)*(f?1.012:1);
+  let g,level;
+  if(egfr>=90){g='G1';level='ok';} else if(egfr>=60){g='G2';level='ok';} else if(egfr>=45){g='G3a';level='warn';}
+  else if(egfr>=30){g='G3b';level='warn';} else if(egfr>=15){g='G4';level='crit';} else {g='G5';level='crit';}
+  const tiles=[
+    {label:'Filtrado glomerular estimado',value:fmt(egfr,0),sub:'mL/min/1,73 m²',level},
+    {label:'Categoría KDIGO',value:g,sub:g==='G5'?'<15 (insuficiencia renal)':({G1:'≥90',G2:'60–89',G3a:'45–59',G3b:'30–44',G4:'15–29'})[g],level}
+  ];
+  const notes=[
+    'La enfermedad renal crónica exige anormalidad durante más de 3 meses: un filtrado menor de 60 o marcadores de daño como la albuminuria. Las categorías G1 y G2 solo indican enfermedad renal si hay otros marcadores de daño.',
+    'No sirve en lesión renal aguda ni con creatinina inestable. Usa creatinina estandarizada (IDMS) y no incluye raza.'
+  ];
+  return {tiles,notes,raw:{egfr,g}};
+};
+
+Calc.qtc=function(v){
+  if(v.qt==null||(v.fc==null&&v.rr==null)) return {missingText:'QT y frecuencia cardíaca (o intervalo RR)'};
+  const hr=v.fc!=null?v.fc:60000/v.rr;
+  const rr=60/hr;
+  const notes=[];
+  if(v.fc!=null&&v.rr!=null&&Math.abs(60000/v.rr-v.fc)/v.fc>0.1) notes.push('La frecuencia cardíaca y el RR ingresados no coinciden; se usó la frecuencia cardíaca.');
+  const val={baz:v.qt/Math.sqrt(rr),fri:v.qt/Math.cbrt(rr),fra:v.qt+154*(1-rr),hod:v.qt+1.75*(hr-60)};
+  const lim=v.sexo==='F'?460:450;
+  const lv=x=>x>=500?'crit':(x>=lim?'warn':'ok');
+  const sb=x=>x>=500?'marcadamente prolongado':(x>=lim?'prolongado':'por debajo del umbral');
+  const tiles=[
+    {label:'Fridericia',value:fmt(val.fri,0)+' ms',sub:sb(val.fri),level:lv(val.fri)},
+    {label:'Framingham',value:fmt(val.fra,0)+' ms',sub:sb(val.fra),level:lv(val.fra)},
+    {label:'Hodges',value:fmt(val.hod,0)+' ms',sub:sb(val.hod),level:lv(val.hod)},
+    {label:'Bazett',value:fmt(val.baz,0)+' ms',sub:sb(val.baz),level:lv(val.baz)}
+  ];
+  notes.push('Umbrales de referencia AHA/ACCF/HRS 2009: prolongado desde 450 ms en varones y 460 ms en mujeres; 500 ms o más indica prolongación marcada y riesgo de torsades de pointes.'+(v.sexo?'':' Sin sexo indicado se usó 450 ms.'));
+  notes.push('Desde 2009 la AHA/ACCF/HRS recomienda usar otras fórmulas en lugar de Bazett. En estudios comparativos, Bazett fue la corrección menos estable respecto de la frecuencia cardíaca y Fridericia fue la más fiable.');
+  notes.push('La corrección es válida con ritmo y frecuencia estables.');
+  return {tiles,notes,raw:val};
+};
+
+Calc.meld=function(v){
+  const miss=[];
+  ['sexo','bili','cr','inr','na','alb'].forEach(k=>{if(v[k]==null)miss.push(k);});
+  if(miss.length) return {missing:miss};
+  const adj=[];
+  const bili=Math.max(v.bili,1), inr=Math.max(v.inr,1);
+  if(v.bili<1)adj.push('bilirrubina fijada en 1,0'); if(v.inr<1)adj.push('INR fijado en 1,0');
+  const cr3=clamp(v.cr,1,3);
+  if(v.cr<1)adj.push('creatinina fijada en 1,0 (MELD 3.0)'); if(v.cr>3)adj.push('creatinina limitada a 3,0 (MELD 3.0)');
+  const na=clamp(v.na,125,137);
+  if(v.na<125||v.na>137)adj.push('sodio limitado al rango 125–137');
+  const alb=clamp(v.alb,1.5,3.5);
+  if(v.alb<1.5||v.alb>3.5)adj.push('albúmina limitada al rango 1,5–3,5');
+  const lb=Math.log(bili),li=Math.log(inr),lc=Math.log(cr3);
+  const m3raw=(v.sexo==='F'?1.33:0)+4.56*lb+0.82*(137-na)-0.24*(137-na)*lb+9.09*li+11.14*lc+1.85*(3.5-alb)-1.83*(3.5-alb)*lc+6;
+  const m3=Math.round(m3raw);
+  const cr4=v.dial?4:clamp(v.cr,1,4);
+  let m0=Math.round(9.57*Math.log(cr4)+3.78*lb+11.20*li+6.43);
+  m0=clamp(m0,6,40);
+  let mna=m0;
+  if(m0>11){const d=137-na; mna=Math.round(m0+1.32*d-0.033*m0*d);}
+  mna=clamp(mna,6,40);
+  const lv=x=>x>=30?'crit':(x>=20?'warn':'ok');
+  const tiles=[
+    {label:'MELD 3.0',value:String(m3),sub:'puntaje principal',level:lv(m3)},
+    {label:'MELD-Na',value:String(mna),sub:'referencia (OPTN 2016–2023)',level:lv(mna)},
+    {label:'MELD original',value:String(m0),sub:'referencia',level:lv(m0)}
+  ];
+  const notes=[];
+  if(adj.length) notes.push('Ajustes a los límites del modelo: '+adj.join('; ')+'.');
+  if(m3>40) notes.push('El valor calculado supera 40. El sistema OPTN usa 40 como máximo; el artículo original no fijó ese tope.');
+  notes.push('El MELD 3.0 suma sexo y albúmina, actualiza los coeficientes, agrega interacciones y limita la creatinina a 3,0 mg/dL. Fue adoptado por OPTN (EE. UU.) para la asignación de hígados en 2023.');
+  notes.push('La casilla de diálisis solo afecta al MELD original y al MELD-Na (creatinina fijada en 4,0). Para el MELD 3.0 consulte la política OPTN vigente sobre diálisis.');
+  return {tiles,notes,raw:{m3,m3raw,m0,mna}};
+};
+
+Calc.na=function(v){
+  if(v.na==null||v.glu==null) return {missing:['na','glu']};
+  const tiles=[{label:'Sodio medido',value:fmt(v.na,1),sub:'mmol/L',level:'info'}];
+  const notes=[];
+  if(v.glu<=100){
+    notes.push('La corrección se aplica con glucemia elevada. Con 100 mg/dL o menos no corresponde ajustar el sodio.');
+    return {tiles,notes,raw:{}};
+  }
+  const k=v.na+1.6*(v.glu-100)/100, h=v.na+2.4*(v.glu-100)/100;
+  tiles.push({label:'Corregido (Katz, 1,6)',value:fmt(k,1),sub:'mmol/L',level:'info'});
+  tiles.push({label:'Corregido (Hillier, 2,4)',value:fmt(h,1),sub:'mmol/L',level:'info'});
+  notes.push('Fórmula: sodio medido + factor × (glucemia − 100) / 100, con glucemia en mg/dL.');
+  notes.push('El factor de 1,6 es el clásico. Hillier (1999) halló en voluntarios sanos un descenso medio de 2,4 por cada 100 mg/dL; hasta 400 mg/dL el factor 1,6 funcionó bien, y por encima de 400 mg/dL se ajustó mejor un factor cercano a 4,0.');
+  return {tiles,notes,raw:{k,h}};
+};
+
+Calc.ca=function(v){
+  if(v.ca==null||v.alb==null) return {missing:['ca','alb']};
+  const corr=v.ca+0.8*(4.0-v.alb);
+  const tiles=[
+    {label:'Calcio corregido',value:fmt(corr,2),sub:'mg/dL',level:'info'},
+    {label:'Calcio corregido',value:fmt(corr/4.008,2),sub:'mmol/L',level:'info'}
+  ];
+  const notes=[
+    'Fórmula de Payne (1973): calcio total + 0,8 × (4,0 − albúmina), con calcio en mg/dL y albúmina en g/dL. Equivale a sumar 0,02 mmol/L por cada g/L de albúmina por debajo de 40.',
+    'Tiene limitaciones: un estudio (PubMed 39836424) halló que el calcio total sin corregir se correlacionó mejor con el calcio iónico que la fórmula de Payne, y que la clasificación errónea fue mayor con albúmina menor de 30 g/L. Ante dudas, mida el calcio iónico.',
+    'Compare el resultado con el rango de referencia de su laboratorio.'
+  ];
+  return {tiles,notes,raw:{corr}};
+};
+const need=(v,ids)=>ids.filter(k=>v[k]==null);
+
+Calc.timiNste=function(v){
+  const s=['edad65','rf3','cad','asa','ang','bio','st'].reduce((a,k)=>a+(v[k]?1:0),0);
+  const rates=[4.7,4.7,8.3,13.2,19.9,26.2,40.9,40.9];
+  const cat=s<=2?['Riesgo bajo','ok']:(s<=4?['Riesgo intermedio','warn']:['Riesgo alto','crit']);
+  const tiles=[
+    {label:'TIMI',value:s+' / 7',sub:cat[0],level:cat[1]},
+    {label:'Eventos a 14 días',value:fmt(rates[s],1)+' %',sub:'muerte, infarto o revascularización urgente',level:cat[1]}
+  ];
+  const notes=[
+    'Las tasas provienen de la cohorte de derivación (ensayo TIMI 11B). El evento combinado es muerte por cualquier causa, infarto nuevo o recurrente o isquemia grave recurrente que requiere revascularización urgente. Los puntajes 0 y 1 se agrupan, igual que 6 y 7.',
+    'Se desarrolló en pacientes con dolor isquémico en reposo en las últimas 24 horas y evidencia de enfermedad coronaria (desviación del ST o marcador positivo).',
+    'Categorías: bajo de 0 a 2, intermedio de 3 a 4 y alto de 5 a 7.'
+  ];
+  return {tiles,notes,raw:{s,rate:rates[s]}};
+};
+
+Calc.timiStemi=function(v){
+  const miss=need(v,['edad','pas','fc','peso']);
+  if(miss.length) return {missing:miss};
+  const age=v.edad>=75?3:(v.edad>=65?2:0);
+  const s=age+(v.dmhta?1:0)+(v.pas<100?3:0)+(v.fc>100?2:0)+(v.killip?2:0)+(v.peso<67?1:0)+(v.ant?1:0)+(v.tiempo?1:0);
+  const tab=[0.8,1.6,2.2,4.4,7.3,12.4,16.1,23.4,26.8];
+  const m=s>8?35.9:tab[s];
+  const level=m<5?'ok':(m<15?'warn':'crit');
+  const tiles=[
+    {label:'TIMI IAMCEST',value:s+' / 14',sub:'puntaje total',level},
+    {label:'Mortalidad a 30 días',value:fmt(m,1)+' %',sub:s>8?'más de 8 puntos':'según el puntaje',level}
+  ];
+  const notes=[
+    'Se derivó en pacientes con infarto con elevación del ST elegibles para fibrinólisis (estudio InTIME II).',
+    'Criterios de entrada según el Manual MSD: dolor torácico de más de 30 minutos, elevación del ST y comienzo hace menos de 6 horas.'
+  ];
+  return {tiles,notes,raw:{s,m}};
+};
+
+Calc.dapt=function(v){
+  if(v.edad==null) return {missing:['edad']};
+  const a=v.edad>=75?-2:(v.edad>=65?-1:0);
+  const s=a+['fum','dm','iam','prev','pac','stent3'].reduce((x,k)=>x+(v[k]?1:0),0)+(v.icc?2:0)+(v.vein?2:0);
+  const fav=s>=2;
+  const tiles=[
+    {label:'Puntaje DAPT',value:String(s),sub:'rango de −2 a 10',level:'info'},
+    {label:'Prolongar la DAPT',value:fav?'Favorable':'Desfavorable',sub:fav?'beneficio y riesgo (puntaje ≥2)':'beneficio y riesgo (puntaje <2)',level:fav?'warn':'ok'}
+  ];
+  const notes=[
+    'Se aplica a pacientes sin eventos isquémicos ni hemorragia mayor durante el primer año tras la intervención coronaria percutánea.',
+    'En el estudio DAPT, con puntaje ≥2 continuar el tienopiridínico redujo los eventos isquémicos (2,7 % frente a 5,7 %) con un aumento menor del sangrado (1,8 % frente a 1,4 %). Con puntaje <2 la diferencia fue pequeña (1,7 % frente a 2,3 %).',
+    'En una cohorte de pacientes mayores seguida 5 años, el puntaje no predijo eventos cardiovasculares y cerebrovasculares mayores, aunque sí hemorragias.'
+  ];
+  return {tiles,notes,raw:{s}};
+};
+
+Calc.h2fpef=function(v){
+  const s=(v.imc?2:0)+(v.ahta?1:0)+(v.fa?3:0)+(v.psap?1:0)+(v.edad60?1:0)+(v.ee?1:0);
+  const sub=s>=6?'probabilidad de 90 % o más':(s===0?'0 % en el grupo de validación':'rango intermedio');
+  const tiles=[{label:'H₂FPEF',value:s+' / 9',sub,level:s>=6?'crit':(s===0?'ok':'warn')}];
+  const notes=[
+    'Se derivó en pacientes con disnea no explicada por enfermedad pulmonar, enviados a cateterismo hemodinámico. Las probabilidades de insuficiencia cardíaca con fracción de eyección preservada (IC-FEp) se detallan en los extremos: 0 % con 0 puntos y más de 90 % con 6 o más.',
+    'Las probabilidades de los puntajes intermedios no figuran en las fuentes consultadas. Cada punto adicional duplica aproximadamente las probabilidades de IC-FEp (OR 1,98).'
+  ];
+  return {tiles,notes,raw:{s}};
+};
+
+Calc.pesi=function(v){
+  const miss=need(v,['sexo','edad','fc','pas','fr','temp','sat']);
+  if(miss.length) return {missing:miss};
+  const p=v.edad+(v.sexo==='M'?10:0)+(v.cancer?30:0)+(v.ic?10:0)+(v.epoc?10:0)+(v.fc>=110?20:0)+(v.pas<100?30:0)+(v.fr>=30?20:0)+(v.temp<36?20:0)+(v.mental?60:0)+(v.sat<90?20:0);
+  const c=p<=65?['I','muy bajo','0 a 1,6 %','ok']:(p<=85?['II','bajo','1,7 a 3,5 %','ok']:(p<=105?['III','intermedio','3,2 a 7,1 %','warn']:(p<=125?['IV','alto','4,0 a 11,4 %','crit']:['V','muy alto','10,0 a 24,5 %','crit'])));
+  const sp=(v.edad>80?1:0)+(v.cancer?1:0)+((v.ic||v.epoc)?1:0)+(v.fc>=110?1:0)+(v.pas<100?1:0)+(v.sat<90?1:0);
+  const tiles=[
+    {label:'PESI',value:String(p),sub:'clase '+c[0]+' ('+c[1]+') · mortalidad a 30 días '+c[2],level:c[3]},
+    {label:'sPESI',value:String(sp),sub:sp===0?'riesgo bajo · mortalidad a 30 días 1,0 % (IC 95 % 0,0 a 2,1)':'riesgo alto · mortalidad a 30 días 10,9 % (IC 95 % 8,5 a 13,2)',level:sp===0?'ok':'crit'}
+  ];
+  const notes=[
+    'En el PESI, la edad suma un punto por año. El sPESI es positivo (riesgo alto) con 1 punto o más.',
+    'Las mortalidades por clase provienen de los estudios de derivación y validación y se solapan entre clases contiguas.',
+    'Aun con riesgo bajo, el manejo ambulatorio exige apoyo social y acceso a seguimiento y anticoagulación.'
+  ];
+  return {tiles,notes,raw:{p,sp}};
+};
+
+Calc.geneva=function(v){
+  if(v.fc==null) return {missing:['fc']};
+  const s=(v.edad65?1:0)+(v.prev?3:0)+(v.cx?2:0)+(v.ca?2:0)+(v.dolor?3:0)+(v.hemo?2:0)+(+v.fc)+(v.edema?4:0);
+  const tres=s<=3?'Probabilidad baja':(s<=10?'Probabilidad intermedia':'Probabilidad alta');
+  const dos=s<=5?'EP improbable':'EP probable';
+  const tiles=[
+    {label:'Geneva revisado',value:String(s),sub:'puntos',level:s<=3?'ok':(s<=10?'warn':'crit')},
+    {label:'Tres niveles',value:tres,sub:'baja 0–3 · intermedia 4–10 · alta ≥11',level:s<=3?'ok':(s<=10?'warn':'crit')},
+    {label:'Dos niveles',value:dos,sub:'improbable 0–5 · probable ≥6',level:s<=5?'ok':'crit'}
+  ];
+  const notes=[
+    'Se basa solo en variables clínicas, sin depender del juicio implícito del médico. No requiere gasometría arterial ni radiografía.',
+    'Existe una versión simplificada (1 punto por variable, 2 puntos con frecuencia cardíaca de 95 o más) que no se incluye aquí.'
+  ];
+  return {tiles,notes,raw:{s,tres,dos}};
+};
+
+Calc.padua=function(v){
+  const w=[['cancer',3],['vte',3],['mov',3],['trombo',3],['cx',2],['edad',1],['ic',1],['iam',1],['inf',1],['ob',1],['horm',1]];
+  const s=w.reduce((a,x)=>a+(v[x[0]]?x[1]:0),0);
+  const alto=s>=4;
+  const tiles=[{label:'Padua',value:String(s),sub:alto?'riesgo alto de TEV (≥4)':'riesgo bajo de TEV (<4)',level:alto?'crit':'ok'}];
+  const notes=[
+    'Estratifica el riesgo de tromboembolismo venoso en pacientes médicos internados; no diagnostica TEV.',
+    'La decisión de tromboprofilaxis debe considerar también el riesgo de sangrado y las contraindicaciones del paciente.'
+  ];
+  return {tiles,notes,raw:{s}};
+};
+
+Calc.child=function(v){
+  const miss=need(v,['bili','alb','inr','asc','enc']);
+  if(miss.length) return {missing:miss};
+  const b=v.bili<2?1:(v.bili<=3?2:3);
+  const a=v.alb>3.5?1:(v.alb>=2.8?2:3);
+  const i=v.inr<1.7?1:(v.inr<=2.3?2:3);
+  const s=b+a+i+(+v.asc)+(+v.enc);
+  const cl=s<=6?'A':(s<=9?'B':'C');
+  const tiles=[{label:'Child-Pugh',value:s+' / 15',sub:'clase '+cl+' ('+(cl==='A'?'5 a 6':(cl==='B'?'7 a 9':'10 a 15'))+' puntos)',level:cl==='A'?'ok':(cl==='B'?'warn':'crit')}];
+  const notes=[
+    'Una puntuación de 7 o más en un paciente con cirrosis indica descompensación, según una de las fuentes consultadas.',
+    'Se usa el INR en lugar del tiempo de protrombina prolongado. Algunas fuentes difieren levemente en los cortes de INR y de albúmina; aquí se usaron INR de 1,7 y 2,3 y albúmina de 2,8 y 3,5 g/dL.'
+  ];
+  return {tiles,notes,raw:{s,cl,b,a,i}};
+};
+
+Calc.fib4=function(v){
+  const miss=need(v,['edad','ast','alt','plaq']);
+  if(miss.length) return {missing:miss};
+  const f=v.edad*v.ast/(v.plaq*Math.sqrt(v.alt));
+  const c=f<1.3?['Bajo','ok','es poco probable fibrosis avanzada']:(f<=2.67?['Indeterminado','warn','zona intermedia']:['Alto','crit','es más probable fibrosis avanzada']);
+  const tiles=[{label:'FIB-4',value:fmt(f,2),sub:c[0]+' · '+c[2],level:c[1]}];
+  const notes=[
+    'Cortes habituales: menos de 1,3 bajo, de 1,3 a 2,67 indeterminado y más de 2,67 alto. En hepatitis C y coinfección VIH/VHC se usaron 1,45 y 3,25.',
+    'Para mayores de 65 años se propuso un corte de 2,0 (McPherson 2017), aunque un estudio posterior no encontró fundamento para elevar el umbral.',
+    'En personas de 35 años o menos, el FIB-4 tuvo un rendimiento pobre para fibrosis avanzada.'
+  ];
+  return {tiles,notes,raw:{f}};
+};
+
+Calc.cg=function(v){
+  const miss=need(v,['sexo','edad','peso','cr']);
+  if(miss.length) return {missing:miss};
+  const cc=((140-v.edad)*v.peso*(v.sexo==='F'?0.85:1))/(72*v.cr);
+  const tiles=[{label:'Aclaramiento de creatinina',value:fmt(cc,0),sub:'mL/min (Cockcroft-Gault)',level:'info'}];
+  const notes=[
+    'Fórmula: [(140 − edad) × peso en kg × 0,85 si es mujer] / [72 × creatinina en mg/dL],.',
+    'El resultado depende del peso ingresado. No está normalizado por superficie corporal.'
+  ];
+  return {tiles,notes,raw:{cc}};
+};
+/* CALC-END */
+</script>
+
+<script>
+(function(){
+'use strict';
+const UCR=[['mg/dL',1],['µmol/L',1/88.4]];
+const UBI=[['mg/dL',1],['µmol/L',1/17.1]];
+const SEXO=[['F','Mujer'],['M','Varón']];
+const VERIF='27/11/2026';
+
+const TOOLS=[
+{id:'chads-va',name:'CHA₂DS₂-VA y CHA₂DS₂-VASc',cat:'Cardiología',desc:'Riesgo tromboembólico en fibrilación auricular',
+ alias:'fibrilacion auricular anticoagulacion stroke acv chads',calc:'cha',
+ version:'CHA₂DS₂-VA: guía ESC/EACTS 2024 · CHA₂DS₂-VASc: guía ESC 2020',
+ fields:[
+  {id:'edad',type:'number',label:'Edad',unit:'años',range:[0,120],ph:'años'},
+  {id:'sexo',type:'select',label:'Sexo (solo para CHA₂DS₂-VASc)',options:SEXO},
+  {type:'heading',label:'Factores de riesgo'},
+  {id:'icc',type:'check',label:'Insuficiencia cardíaca o disfunción ventricular izquierda (1 punto)'},
+  {id:'hta',type:'check',label:'Hipertensión arterial (1 punto)'},
+  {id:'dm',type:'check',label:'Diabetes mellitus (1 punto)'},
+  {id:'acv',type:'check',label:'ACV, AIT o tromboembolismo arterial previo (2 puntos)'},
+  {id:'vasc',type:'check',label:'Enfermedad vascular (1 punto)',hint:'Infarto previo, enfermedad arterial periférica o placa aórtica compleja.'}
+ ],
+ refs:[
+  ['Guía ESC/EACTS 2024 para el manejo de la fibrilación auricular. Eur Heart J 2024;45:3314-3414','https://escardio.org/guidelines/clinical-practice-guidelines/all-esc-practice-guidelines/atrial-fibrillation'],
+  ['Las 10 novedades de la guía ESC/EACTS 2024 de fibrilación auricular (Europace 2024)','https://pmc.ncbi.nlm.nih.gov/articles/PMC11666470'],
+  ['Umbrales de anticoagulación de la guía ESC 2020 por puntaje (revisión comparativa de guías)','https://pmc.ncbi.nlm.nih.gov/articles/PMC11574616'],
+  ['Definición de enfermedad vascular: protocolo del registro GLORIA-AF','https://cdn.clinicaltrials.gov/large-docs/01/NCT01468701/Prot_001.pdf']
+ ]},
+{id:'has-bled',name:'HAS-BLED',cat:'Cardiología',desc:'Riesgo de sangrado con anticoagulación',
+ alias:'sangrado hemorragia anticoagulacion warfarina',calc:'hasbled',
+ version:'Pisters 2010 · uso según guía ESC/EACTS 2024',
+ fields:[
+  {id:'hta',type:'check',label:'Hipertensión no controlada (presión sistólica >160 mmHg)'},
+  {id:'renal',type:'check',label:'Función renal anormal',hint:'Diálisis, trasplante o creatinina >2,26 mg/dL (≥200 µmol/L).'},
+  {id:'hepat',type:'check',label:'Función hepática anormal',hint:'Cirrosis, o bilirrubina >2 veces el límite superior con AST/ALT/FA >3 veces.'},
+  {id:'acv',type:'check',label:'ACV previo'},
+  {id:'sang',type:'check',label:'Sangrado previo o predisposición',hint:'Antecedente de sangrado, diátesis hemorrágica o anemia.'},
+  {id:'inr',type:'check',label:'INR lábil',hint:'Solo con warfarina: INR inestable o tiempo en rango terapéutico <60 %.'},
+  {id:'edad',type:'check',label:'Edad mayor de 65 años'},
+  {id:'drog',type:'check',label:'Fármacos que favorecen el sangrado',hint:'Antiagregantes o antiinflamatorios no esteroideos.'},
+  {id:'alc',type:'check',label:'Alcohol: 8 o más bebidas por semana'}
+ ],
+ refs:[
+  ['Puntos clave de la guía ESC 2024 de fibrilación auricular (American College of Cardiology)','https://www.acc.org/latest-in-cardiology/ten-points-to-remember/2024/09/17/04/05/2024-esc-guidelines-for-af-esc-2024'],
+  ['Resumen de recomendaciones de la guía ESC/EACTS 2024 (Eur Heart J 2025)','https://academic.oup.com/eurheartj/article/46/11/996/7989336'],
+  ['Tabla HAS-BLED con tasas de sangrado por puntaje (Can Fam Physician 2012)','https://pmc.ncbi.nlm.nih.gov/articles/PMC3418985/table/t3-0580850'],
+  ['Tabla HAS-BLED con definiciones de cada criterio (artículo de 2023)','https://pmc.ncbi.nlm.nih.gov/articles/PMC10494795/table/t3'],
+  ['Pisters R, et al. Chest 2010 (estudio original, citado en las fuentes anteriores)',null]
+ ]},
+{id:'heart',name:'Puntaje HEART',cat:'Cardiología',desc:'Dolor torácico: riesgo de eventos cardíacos mayores',
+ alias:'dolor toracico sindrome coronario agudo urgencias troponina',calc:'heart',
+ version:'Six 2008 · validación de Backus 2013',
+ fields:[
+  {id:'hist',type:'select',label:'Historia clínica',options:[['0','Poco o nada sospechosa (0)'],['1','Moderadamente sospechosa (1)'],['2','Muy sospechosa (2)']]},
+  {id:'ecg',type:'select',label:'ECG',options:[['0','Normal (0)'],['1','Alteración inespecífica de la repolarización, bloqueo de rama izquierda, ritmo de marcapasos o efecto digitálico (1)'],['2','Desviación significativa del segmento ST (2)']]},
+  {id:'edad',type:'number',label:'Edad',unit:'años',range:[0,120],ph:'años'},
+  {id:'trop',type:'select',label:'Troponina inicial',options:[['0','Hasta el límite normal (0)'],['1','De 1 a 3 veces el límite normal (1)'],['2','Más de 3 veces el límite normal (2)']],hint:'Use el límite del ensayo de su laboratorio.'},
+  {type:'heading',label:'Factores de riesgo (marque los presentes)'},
+  {id:'rf_hta',type:'check',label:'Hipertensión arterial'},
+  {id:'rf_col',type:'check',label:'Hipercolesterolemia'},
+  {id:'rf_dm',type:'check',label:'Diabetes mellitus'},
+  {id:'rf_ob',type:'check',label:'Obesidad (IMC >30)'},
+  {id:'rf_tab',type:'check',label:'Tabaquismo actual o abandono hace 3 meses o menos'},
+  {id:'rf_fam',type:'check',label:'Antecedente familiar',hint:'Padre o hermano con enfermedad cardiovascular antes de los 65 años.'},
+  {id:'rf_ateros',type:'check',label:'Enfermedad aterosclerótica conocida',hint:'Infarto previo, ICP o cirugía de revascularización, ACV o AIT, enfermedad arterial periférica.'}
+ ],
+ refs:[
+  ['Six AJ, Backus BE, Kelder JC. Dolor torácico en urgencias: valor del puntaje HEART. Neth Heart J 2008;16:191-196',null],
+  ['Backus BE, et al. Validación prospectiva del puntaje HEART. Int J Cardiol 2013;168:2153-2158',null],
+  ['Carta en American Family Physician sobre el puntaje HEART (2018)','https://www.aafp.org/pubs/afp/issues/2018/0715/p72.html'],
+  ['Tabla del puntaje HEART en un estudio de Emergency Medicine Journal (2018)','https://pmc.ncbi.nlm.nih.gov/articles/PMC6287564/table/T1'],
+  ['Revisión del puntaje HEART y sus variantes (2022)','https://pmc.ncbi.nlm.nih.gov/articles/9635776/']
+ ]},
+{id:'wells-ep',name:'Wells para embolia pulmonar',cat:'Cardiología',desc:'Probabilidad clínica pretest de embolia pulmonar',
+ alias:'tromboembolismo pulmonar tep ep dimero d',calc:'wells',
+ version:'Wells 2000 (dos y tres niveles)',
+ fields:[
+  {id:'dvt',type:'check',label:'Signos y síntomas de trombosis venosa profunda (3 puntos)',hint:'Hinchazón de la pierna y dolor a la palpación de las venas profundas.'},
+  {id:'pe',type:'check',label:'Embolia pulmonar más probable que otro diagnóstico (3 puntos)'},
+  {id:'fc',type:'check',label:'Frecuencia cardíaca mayor de 100 lpm (1,5 puntos)'},
+  {id:'inm',type:'check',label:'Inmovilización de 3 días o más, o cirugía en las 4 semanas previas (1,5 puntos)'},
+  {id:'prev',type:'check',label:'TVP o EP previa diagnosticada objetivamente (1,5 puntos)'},
+  {id:'hemo',type:'check',label:'Hemoptisis (1 punto)'},
+  {id:'can',type:'check',label:'Cáncer activo, tratado en los últimos 6 meses o en cuidados paliativos (1 punto)'}
+ ],
+ refs:[
+  ['Wells PS, et al. Derivación de un modelo clínico simple para categorizar la probabilidad de embolia pulmonar. Thromb Haemost 2000;83:416-420','https://www.thieme-connect.de/products/all/doi/10.1055/s-0037-1613830'],
+  ['Embolia pulmonar sospechada: evaluación clínica basada en evidencia (American Family Physician 2004)','https://www.aafp.org/afp/2004/0115/p367'],
+  ['Tabla del puntaje de Wells con corte de dos niveles (Hematology, ASH Education 2016)','https://pmc.ncbi.nlm.nih.gov/articles/PMC6142443/table/T2']
+ ]},
+{id:'curb-65',name:'CURB-65 y CRB-65',cat:'Medicina interna',desc:'Gravedad de la neumonía adquirida en la comunidad',
+ alias:'neumonia pneumonia gravedad ingreso',calc:'curb',
+ version:'Lim 2003 · guía NICE NG250 (2025)',
+ fields:[
+  {id:'conf',type:'check',label:'Confusión',hint:'Desorientación nueva en persona, lugar o tiempo, o prueba mental abreviada ≤8.'},
+  {id:'urea',type:'check',label:'Urea elevada',hint:'Urea >7 mmol/L (nitrógeno ureico >19 mg/dL). Solo para CURB-65.'},
+  {id:'fr',type:'check',label:'Frecuencia respiratoria de 30 o más por minuto'},
+  {id:'pa',type:'check',label:'Presión arterial baja',hint:'Sistólica <90 mmHg o diastólica ≤60 mmHg.'},
+  {id:'edad65',type:'check',label:'Edad de 65 años o más'}
+ ],
+ refs:[
+  ['Guía NICE NG250 (2025): neumonía, diagnóstico y tratamiento. Recomendaciones','https://www.nice.org.uk/guidance/ng250/chapter/Recommendations'],
+  ['Estándar de calidad NICE QS110: evaluación del riesgo de mortalidad (actualizado en 2025)','https://www.nice.org.uk/guidance/QS110/chapter/quality-statement-1-mortality-risk-assessment'],
+  ['Lim WS, et al. Definición de la gravedad de la neumonía comunitaria al ingreso. Thorax 2003;58:377-382',null]
+ ]},
+{id:'ckd-epi',name:'Filtrado glomerular CKD-EPI 2021',cat:'Medicina interna',desc:'Función renal estimada con creatinina, sin raza',
+ alias:'riñon renal creatinina egfr tfg erc insuficiencia renal',calc:'ckd',
+ version:'CKD-EPI 2021 (Inker, NEJM 2021) · categorías KDIGO 2024',
+ fields:[
+  {id:'sexo',type:'select',label:'Sexo',options:SEXO},
+  {id:'edad',type:'number',label:'Edad',unit:'años',range:[0,120],ph:'18 o más'},
+  {id:'cr',type:'number',label:'Creatinina sérica',units:UCR,range:[0.2,25],base:'mg/dL',ph:'valor',hint:'Creatinina estandarizada (IDMS).'}
+ ],
+ refs:[
+  ['Ecuación CKD-EPI de creatinina 2021 (National Kidney Foundation)','https://www.kidney.org/content/ckd-epi-creatinine-equation-2021'],
+  ['Inker LA, et al. Nuevas ecuaciones de filtrado glomerular con creatinina y cistatina C sin raza. N Engl J Med 2021;385:1737-1749','https://pmc.ncbi.nlm.nih.gov/articles/PMC8822996'],
+  ['Guía KDIGO 2024 para la evaluación y el manejo de la enfermedad renal crónica. Kidney Int 2024;105(4S)','https://pubmed.ncbi.nlm.nih.gov/38490803/'],
+  ['Categorías de filtrado glomerular G1 a G5','https://pmc.ncbi.nlm.nih.gov/articles/PMC10928012/figure/fig2']
+ ]},
+{id:'qtc',name:'QT corregido (QTc)',cat:'Cardiología',desc:'Corrección del QT por frecuencia con cuatro fórmulas',
+ alias:'qt intervalo bazett fridericia framingham hodges torsades ecg',calc:'qtc',
+ version:'AHA/ACCF/HRS 2009 (Rautaharju)',
+ fields:[
+  {id:'qt',type:'number',label:'Intervalo QT',unit:'ms',range:[200,800],ph:'ms'},
+  {id:'fc',type:'number',label:'Frecuencia cardíaca',unit:'lpm',range:[20,300],ph:'lpm'},
+  {id:'rr',type:'number',label:'Intervalo RR (alternativa a la frecuencia)',unit:'ms',range:[200,3000],ph:'ms'},
+  {id:'sexo',type:'select',label:'Sexo (para el umbral de referencia)',options:SEXO}
+ ],
+ refs:[
+  ['Rautaharju PM, et al. Recomendaciones AHA/ACCF/HRS para la estandarización e interpretación del ECG, parte IV. Circulation 2009;119:e241-e250 (fórmulas y umbrales, en la calculadora de Stanford)','https://rogerslab.stanford.edu/ep-tools/qtc-calculator/'],
+  ['Comparación de cuatro fórmulas de corrección del QT en cohortes con enfermedad cardiovascular','https://pmc.ncbi.nlm.nih.gov/articles/PMC4724451'],
+  ['Comparación de las cuatro fórmulas más usadas en 22.000 sujetos sanos (Eur Heart J, 2025)','https://esc365.escardio.org/journal/88568'],
+  ['Cambio de Bazett a otras fórmulas: recomendaciones AHA/ACCF/HRS','https://pmc.ncbi.nlm.nih.gov/articles/PMC7376804']
+ ]},
+{id:'meld',name:'MELD 3.0 y MELD-Na',cat:'Medicina interna',desc:'Gravedad de la enfermedad hepática terminal',
+ alias:'higado hepatica cirrosis trasplante meld',calc:'meld',
+ version:'MELD 3.0 (Kim, Gastroenterology 2021) · MELD-Na y MELD original como referencia',
+ fields:[
+  {id:'sexo',type:'select',label:'Sexo',options:SEXO},
+  {id:'bili',type:'number',label:'Bilirrubina total',units:UBI,range:[0.1,80],base:'mg/dL',ph:'valor'},
+  {id:'cr',type:'number',label:'Creatinina sérica',units:UCR,range:[0.2,25],base:'mg/dL',ph:'valor'},
+  {id:'inr',type:'number',label:'INR',unit:'',range:[0.5,15],ph:'valor'},
+  {id:'na',type:'number',label:'Sodio sérico',unit:'mmol/L',range:[100,180],ph:'mmol/L'},
+  {id:'alb',type:'number',label:'Albúmina sérica',units:[['g/dL',1],['g/L',0.1]],range:[1,6],base:'g/dL',ph:'valor'},
+  {id:'dial',type:'check',label:'Diálisis 2 o más veces en la última semana',hint:'Solo afecta al MELD original y al MELD-Na (creatinina fijada en 4,0).'}
+ ],
+ refs:[
+  ['Kim WR, et al. MELD 3.0: el modelo de enfermedad hepática terminal actualizado para la era moderna. Gastroenterology 2021','https://pmc.ncbi.nlm.nih.gov/articles/PMC8608337'],
+  ['Preguntas frecuentes de OPTN sobre MELD 3.0 (mejora de la asignación hepática)','https://optn.transplant.hrsa.gov/media/fyxhlkp5/improving-liver-allocation-meld-30-faq.pdf'],
+  ['MELD 3.0 frente a MELD-Na en adolescentes (2023)','https://pmc.ncbi.nlm.nih.gov/articles/PMC10363200']
+ ]},
+{id:'sodio-corregido',name:'Sodio corregido por glucosa',cat:'Medicina interna',desc:'Sodio esperado con hiperglucemia',
+ alias:'hiponatremia hiperglucemia glucemia natremia',calc:'na',
+ version:'Katz 1973 · Hillier 1999',
+ fields:[
+  {id:'na',type:'number',label:'Sodio medido',unit:'mmol/L',range:[100,180],ph:'mmol/L'},
+  {id:'glu',type:'number',label:'Glucemia',units:[['mg/dL',1],['mmol/L',18.016]],range:[20,2000],base:'mg/dL',ph:'valor'}
+ ],
+ refs:[
+  ['Hillier TA, et al. Hiponatremia: evaluación del factor de corrección por hiperglucemia. Am J Med 1999;106:399-403','https://pubmed.ncbi.nlm.nih.gov/10225241/'],
+  ['Katz MA. Hiponatremia inducida por hiperglucemia: cálculo de la caída esperada del sodio. N Engl J Med 1973;289:843-844 (PMID 4763428)',null],
+  ['Resumen del estudio de Hillier (American Family Physician, 1999)','https://www.aafp.org/pubs/afp/issues/1999/1015/p1821.html']
+ ]},
+{id:'calcio-corregido',name:'Calcio corregido por albúmina',cat:'Medicina interna',desc:'Calcio total ajustado a la albúmina (fórmula de Payne)',
+ alias:'hipocalcemia hipercalcemia albumina calcemia',calc:'ca',
+ version:'Payne 1973 · con advertencia de limitaciones',
+ fields:[
+  {id:'ca',type:'number',label:'Calcio total',units:[['mg/dL',1],['mmol/L',4.008]],range:[3,20],base:'mg/dL',ph:'valor'},
+  {id:'alb',type:'number',label:'Albúmina sérica',units:[['g/dL',1],['g/L',0.1]],range:[1,6],base:'g/dL',ph:'valor',hint:'Se asume una albúmina normal de 4,0 g/dL (40 g/L).'}
+ ],
+ refs:[
+  ['Payne RB, et al. Interpretación del calcio sérico en pacientes con proteínas anormales. Br Med J 1973 (citado en las fuentes siguientes)',null],
+  ['Uso del calcio ajustado por albúmina en la práctica clínica (PubMed 39836424)','https://pubmed.ncbi.nlm.nih.gov/39836424/'],
+  ['Calcio iónico frente a calcio total ajustado por albúmina (Clinical Laboratory News, 2019)','https://myadlm.org/cln/Articles/2019/June/Ionized-Versus-Albumin-Adjusted-Total-Calcium'],
+  ['Por qué corregir el calcio por albúmina puede ser innecesario (Journal of Hospital Medicine)','https://pmc.ncbi.nlm.nih.gov/articles/PMC8340960']
+ ]},
+{id:'timi-nste',name:'TIMI para angina inestable e IAMSEST',cat:'Cardiología',desc:'Riesgo a 14 días de muerte, infarto o revascularización urgente',
+ alias:'timi sindrome coronario agudo sin elevacion del st angina inestable nstemi',calc:'timiNste',
+ version:'Antman 2000 (ensayo TIMI 11B)',
+ fields:[
+  {id:'edad65',type:'check',label:'Edad de 65 años o más'},
+  {id:'rf3',type:'check',label:'3 o más factores de riesgo coronario',hint:'Antecedente familiar, hipertensión, hipercolesterolemia, diabetes o tabaquismo actual.'},
+  {id:'cad',type:'check',label:'Estenosis coronaria conocida de 50 % o más'},
+  {id:'asa',type:'check',label:'Uso de aspirina en los últimos 7 días'},
+  {id:'ang',type:'check',label:'Angina grave reciente: 2 o más episodios en 24 horas'},
+  {id:'bio',type:'check',label:'Marcadores cardíacos elevados'},
+  {id:'st',type:'check',label:'Desviación del segmento ST de 0,5 mm o más'}
+ ],
+ refs:[
+  ['Antman EM, et al. El puntaje de riesgo TIMI para angina inestable e infarto sin elevación del ST. JAMA 2000;284:835-842',null],
+  ['Resumen de las tasas por puntaje del puntaje TIMI (búsqueda web, consultada el 27/11/2026)',null]
+ ]},
+{id:'timi-stemi',name:'TIMI para IAM con elevación del ST',cat:'Cardiología',desc:'Mortalidad a 30 días en infarto con elevación del ST',
+ alias:'timi iamcest stemi infarto elevacion st mortalidad',calc:'timiStemi',
+ version:'Morrow 2000 (estudio InTIME II)',
+ fields:[
+  {id:'edad',type:'number',label:'Edad',unit:'años',range:[18,120],ph:'años'},
+  {id:'pas',type:'number',label:'Presión arterial sistólica',unit:'mmHg',range:[30,300],ph:'mmHg'},
+  {id:'fc',type:'number',label:'Frecuencia cardíaca',unit:'lpm',range:[20,250],ph:'lpm'},
+  {id:'peso',type:'number',label:'Peso',unit:'kg',range:[20,300],ph:'kg'},
+  {id:'dmhta',type:'check',label:'Diabetes, hipertensión o angina previas'},
+  {id:'killip',type:'check',label:'Killip II a IV'},
+  {id:'ant',type:'check',label:'Elevación del ST anterior o bloqueo de rama izquierda'},
+  {id:'tiempo',type:'check',label:'Más de 4 horas hasta el tratamiento'}
+ ],
+ refs:[
+  ['Morrow DA, et al. El puntaje de riesgo TIMI para infarto con elevación del ST. Circulation 2000;102:2031-2037',null],
+  ['Manual MSD: puntaje de riesgo TIMI para IAMCEST (búsqueda web, consultada el 27/11/2026)',null]
+ ]},
+{id:'dapt',name:'Puntaje DAPT',cat:'Cardiología',desc:'Beneficio y daño de prolongar la doble antiagregación tras ICP',
+ alias:'doble antiagregacion plaquetaria stent angioplastia duracion tienopiridina',calc:'dapt',
+ version:'Yeh 2016 (JAMA)',
+ fields:[
+  {id:'edad',type:'number',label:'Edad',unit:'años',range:[18,120],ph:'años'},
+  {type:'heading',label:'Marque los presentes'},
+  {id:'fum',type:'check',label:'Tabaquismo (1 punto)'},
+  {id:'dm',type:'check',label:'Diabetes mellitus (1 punto)'},
+  {id:'iam',type:'check',label:'Infarto al momento de la presentación (1 punto)'},
+  {id:'prev',type:'check',label:'ICP o infarto previos (1 punto)'},
+  {id:'pac',type:'check',label:'Stent liberador de paclitaxel (1 punto)'},
+  {id:'stent3',type:'check',label:'Diámetro del stent menor de 3 mm (1 punto)'},
+  {id:'icc',type:'check',label:'Insuficiencia cardíaca o fracción de eyección baja (2 puntos)'},
+  {id:'vein',type:'check',label:'Intervención en injerto venoso (2 puntos)'}
+ ],
+ refs:[
+  ['Yeh RW, et al. Desarrollo y validación de una regla de predicción de beneficio y daño de la doble antiagregación más allá del año tras ICP. JAMA 2016;315:1735-1749','http://www.ncbi.nlm.nih.gov/pubmed/27022822'],
+  ['Resumen del estudio en el American College of Cardiology','https://www.acc.org/latest-in-cardiology/journal-scans/2016/09/02/11/38/predicting-risk-of-ischemic-or-bleeding-events'],
+  ['Valor pronóstico del puntaje DAPT en pacientes mayores (PMC10406629)','https://pmc.ncbi.nlm.nih.gov/articles/PMC10406629']
+ ]},
+{id:'h2fpef',name:'Puntaje H₂FPEF',cat:'Cardiología',desc:'Probabilidad de insuficiencia cardíaca con fracción de eyección preservada',
+ alias:'icfep hfpef disnea ecocardiograma presion pulmonar',calc:'h2fpef',
+ version:'Reddy 2018 (Circulation)',
+ fields:[
+  {id:'imc',type:'check',label:'Obesidad: IMC mayor de 30 kg/m² (2 puntos)'},
+  {id:'ahta',type:'check',label:'2 o más antihipertensivos (1 punto)'},
+  {id:'fa',type:'check',label:'Fibrilación auricular paroxística o persistente (3 puntos)'},
+  {id:'psap',type:'check',label:'Presión sistólica pulmonar mayor de 35 mmHg por Doppler (1 punto)'},
+  {id:'edad60',type:'check',label:'Edad mayor de 60 años (1 punto)'},
+  {id:'ee',type:'check',label:'E/e′ mayor de 9 (1 punto)'}
+ ],
+ refs:[
+  ['Reddy YNV, et al. Un enfoque simple basado en la evidencia para guiar el diagnóstico de la insuficiencia cardíaca con fracción de eyección preservada. Circulation 2018;138:861-870','https://pmc.ncbi.nlm.nih.gov/articles/PMC6202181'],
+  ['Tabla del puntaje en la Directriz brasileña de insuficiencia cardíaca (2021)','https://pmc.ncbi.nlm.nih.gov/articles/PMC8288520/table/t31']
+ ]},
+{id:'pesi',name:'PESI y sPESI',cat:'Medicina interna',desc:'Mortalidad a 30 días en embolia pulmonar aguda',
+ alias:'embolia pulmonar tromboembolismo pulmonar tep severidad ambulatorio',calc:'pesi',
+ version:'PESI original · sPESI (Jiménez 2010)',
+ fields:[
+  {id:'sexo',type:'select',label:'Sexo',options:SEXO},
+  {id:'edad',type:'number',label:'Edad',unit:'años',range:[18,120],ph:'años'},
+  {id:'fc',type:'number',label:'Frecuencia cardíaca',unit:'lpm',range:[20,250],ph:'lpm'},
+  {id:'pas',type:'number',label:'Presión arterial sistólica',unit:'mmHg',range:[30,300],ph:'mmHg'},
+  {id:'fr',type:'number',label:'Frecuencia respiratoria',unit:'rpm',range:[4,80],ph:'rpm'},
+  {id:'temp',type:'number',label:'Temperatura',unit:'°C',range:[30,43],ph:'°C'},
+  {id:'sat',type:'number',label:'Saturación de oxígeno',unit:'%',range:[50,100],ph:'%',hint:'Con o sin oxígeno suplementario.'},
+  {type:'heading',label:'Antecedentes y estado clínico'},
+  {id:'cancer',type:'check',label:'Cáncer'},
+  {id:'ic',type:'check',label:'Insuficiencia cardíaca crónica'},
+  {id:'epoc',type:'check',label:'Enfermedad pulmonar crónica'},
+  {id:'mental',type:'check',label:'Estado mental alterado'}
+ ],
+ refs:[
+  ['Jiménez D, et al. Simplificación del índice de gravedad de la embolia pulmonar para la estratificación pronóstica. Arch Intern Med 2010','https://pubmed.ncbi.nlm.nih.gov/20696966/'],
+  ['Tabla comparativa de PESI y sPESI con mortalidad por clase (Clin Med 2019)','https://pmc.ncbi.nlm.nih.gov/articles/PMC6542219/table/T0002'],
+  ['Tabla de modelos de estratificación en embolia pulmonar (PMC7677645)','https://pmc.ncbi.nlm.nih.gov/articles/PMC7677645/table/T3']
+ ]},
+{id:'geneva',name:'Puntaje de Ginebra revisado',cat:'Medicina interna',desc:'Probabilidad clínica de embolia pulmonar',
+ alias:'embolia pulmonar tep probabilidad pretest ginebra geneva',calc:'geneva',
+ version:'Le Gal 2006 (Ann Intern Med)',
+ fields:[
+  {id:'fc',type:'select',label:'Frecuencia cardíaca',options:[['0','Menos de 75 lpm (0)'],['3','75 a 94 lpm (3)'],['5','95 lpm o más (5)']]},
+  {type:'heading',label:'Marque los presentes'},
+  {id:'edad65',type:'check',label:'Edad mayor de 65 años (1 punto)'},
+  {id:'prev',type:'check',label:'TVP o EP previa (3 puntos)'},
+  {id:'cx',type:'check',label:'Cirugía o fractura de miembro inferior en el último mes (2 puntos)'},
+  {id:'ca',type:'check',label:'Cáncer activo o curado hace menos de 1 año (2 puntos)'},
+  {id:'dolor',type:'check',label:'Dolor unilateral en miembro inferior (3 puntos)'},
+  {id:'hemo',type:'check',label:'Hemoptisis (2 puntos)'},
+  {id:'edema',type:'check',label:'Dolor a la palpación venosa profunda y edema unilateral (4 puntos)'}
+ ],
+ refs:[
+  ['Le Gal G, et al. Predicción de embolia pulmonar en urgencias: el puntaje de Ginebra revisado. Ann Intern Med 2006;144:165-171','https://archive-ouverte.unige.ch/unige:183356'],
+  ['Tabla del puntaje original y simplificado (JAMA Internal Medicine)','https://jamanetwork.com/journals/jamainternalmedicine/fullarticle/414578'],
+  ['Puntaje de Ginebra revisado (Manual MSD)','https://www.msdmanuals.com/iframe/manual/medical-calculators/revisedgenevascore.htm']
+ ]},
+{id:'padua',name:'Puntaje de Padua',cat:'Medicina interna',desc:'Riesgo de tromboembolismo venoso en pacientes médicos internados',
+ alias:'tromboprofilaxis tev trombosis venosa internados heparina',calc:'padua',
+ version:'Barbar 2010 (J Thromb Haemost)',
+ fields:[
+  {id:'cancer',type:'check',label:'Cáncer activo: metástasis o quimio/radioterapia en los últimos 6 meses (3 puntos)'},
+  {id:'vte',type:'check',label:'TEV previo, excluida la trombosis venosa superficial (3 puntos)'},
+  {id:'mov',type:'check',label:'Reposo en cama por 3 días o más (3 puntos)'},
+  {id:'trombo',type:'check',label:'Trombofilia conocida (3 puntos)'},
+  {id:'cx',type:'check',label:'Trauma o cirugía en el último mes (2 puntos)'},
+  {id:'edad',type:'check',label:'Edad de 70 años o más (1 punto)'},
+  {id:'ic',type:'check',label:'Insuficiencia cardíaca o respiratoria (1 punto)'},
+  {id:'iam',type:'check',label:'Infarto agudo o ACV isquémico (1 punto)'},
+  {id:'inf',type:'check',label:'Infección aguda o trastorno reumatológico (1 punto)'},
+  {id:'ob',type:'check',label:'Obesidad: IMC de 30 kg/m² o más (1 punto)'},
+  {id:'horm',type:'check',label:'Tratamiento hormonal en curso (1 punto)'}
+ ],
+ refs:[
+  ['Barbar S, et al. Modelo de evaluación de riesgo para identificar pacientes médicos internados con riesgo de tromboembolismo venoso: puntaje de Padua. J Thromb Haemost 2010;8:2450-2457','https://pmc.ncbi.nlm.nih.gov/articles/PMC6048924/table/T1'],
+  ['Comparación de Padua y Caprini en pacientes internados (J Atheroscler Thromb 2018)','https://pmc.ncbi.nlm.nih.gov/articles/PMC6224205']
+ ]},
+{id:'child-pugh',name:'Child-Pugh',cat:'Medicina interna',desc:'Gravedad de la cirrosis hepática',
+ alias:'cirrosis hepatopatia child turcotte pugh ascitis encefalopatia',calc:'child',
+ version:'Child-Turcotte 1964 · Pugh 1973',
+ fields:[
+  {id:'bili',type:'number',label:'Bilirrubina total',units:UBI,range:[0.1,60],base:'mg/dL',ph:'valor'},
+  {id:'alb',type:'number',label:'Albúmina sérica',units:[['g/dL',1],['g/L',0.1]],range:[1,6],base:'g/dL',ph:'valor'},
+  {id:'inr',type:'number',label:'INR',unit:'',range:[0.5,10],ph:'INR'},
+  {id:'asc',type:'select',label:'Ascitis',options:[['1','Ausente (1)'],['2','Leve o controlada con diuréticos (2)'],['3','Moderada o refractaria (3)']]},
+  {id:'enc',type:'select',label:'Encefalopatía hepática',options:[['1','Ausente (1)'],['2','Grado 1 o 2 (2)'],['3','Grado 3 o 4 (3)']]}
+ ],
+ refs:[
+  ['Sistema de puntuación de Child-Turcotte-Pugh (Manual MSD, versión profesional)','https://www.msdmanuals.com/professional/multimedia/table/child-turcotte-pugh-scoring-system'],
+  ['Clasificación de Child-Pugh en la guía coreana de cirrosis (J Liver Cancer 2022)','https://pmc.ncbi.nlm.nih.gov/articles/PMC10202234/table/t6-jlc-2022-11-07'],
+  ['Tabla Child-Pugh con unidades (PMC3017746)','https://pmc.ncbi.nlm.nih.gov/articles/PMC3017746/table/tbl1']
+ ]},
+{id:'fib4',name:'FIB-4',cat:'Medicina interna',desc:'Estimación no invasiva de fibrosis hepática avanzada',
+ alias:'higado graso masld nafld fibrosis hepatitis transaminasas',calc:'fib4',
+ version:'Sterling 2006',
+ fields:[
+  {id:'edad',type:'number',label:'Edad',unit:'años',range:[18,120],ph:'años'},
+  {id:'ast',type:'number',label:'AST',unit:'U/L',range:[1,5000],ph:'U/L'},
+  {id:'alt',type:'number',label:'ALT',unit:'U/L',range:[1,5000],ph:'U/L'},
+  {id:'plaq',type:'number',label:'Plaquetas',unit:'×10⁹/L',range:[5,1500],ph:'×10⁹/L'}
+ ],
+ refs:[
+  ['Sterling RK, et al. Desarrollo de un índice no invasivo simple para predecir fibrosis significativa en coinfección VIH/VHC. Hepatology 2006;43:1317-1325','https://www.hepatitisc.uw.edu/page/clinical-calculators/fib-4'],
+  ['Fórmulas y puntos de corte de los marcadores no invasivos de fibrosis (World J Gastroenterol 2021)','https://pmc.ncbi.nlm.nih.gov/articles/PMC8473595/table/T1'],
+  ['FIB-4 según la edad en pacientes con MASLD (PMC11637747)','https://pmc.ncbi.nlm.nih.gov/articles/PMC11637747']
+ ]},
+{id:'cockcroft-gault',name:'Cockcroft-Gault',cat:'Medicina interna',desc:'Aclaramiento de creatinina estimado',
+ alias:'aclaramiento creatinina filtrado renal dosis farmacos',calc:'cg',
+ version:'Cockcroft y Gault 1976',
+ fields:[
+  {id:'sexo',type:'select',label:'Sexo',options:SEXO},
+  {id:'edad',type:'number',label:'Edad',unit:'años',range:[18,120],ph:'años'},
+  {id:'peso',type:'number',label:'Peso',unit:'kg',range:[20,300],ph:'kg'},
+  {id:'cr',type:'number',label:'Creatinina sérica',units:UCR,range:[0.2,20],base:'mg/dL',ph:'valor'}
+ ],
+ refs:[
+  ['Cockcroft DW, Gault MH. Predicción del aclaramiento de creatinina a partir de la creatinina sérica. Nephron 1976;16:31-41',null]
+ ]}
+];
+
+const norm=s=>s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
+const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+
+function fieldHTML(t,f){
+  const id=t.id+'__'+f.id;
+  if(f.type==='heading') return '<div class="grp">'+esc(f.label)+'</div>';
+  if(f.type==='check') return '<label class="chk" for="'+id+'"><input type="checkbox" id="'+id+'"><span>'+esc(f.label)+(f.hint?'<small>'+esc(f.hint)+'</small>':'')+'</span></label>';
+  if(f.type==='select'){
+    return '<div class="fld"><label for="'+id+'">'+esc(f.label)+'</label><select id="'+id+'"><option value="">Elegir…</option>'+
+      f.options.map(o=>'<option value="'+esc(o[0])+'">'+esc(o[1])+'</option>').join('')+'</select>'+(f.hint?'<small>'+esc(f.hint)+'</small>':'')+'</div>';
+  }
+  const unit=f.units?'<select id="'+id+'-u" aria-label="Unidad de '+esc(f.label)+'">'+f.units.map(u=>'<option>'+esc(u[0])+'</option>').join('')+'</select>':'<span class="unit">'+esc(f.unit||'')+'</span>';
+  return '<div class="fld"><label for="'+id+'">'+esc(f.label)+'</label><div class="num"><input type="text" inputmode="decimal" autocomplete="off" id="'+id+'" placeholder="'+esc(f.ph||'')+'">'+unit+'</div>'+(f.hint?'<small>'+esc(f.hint)+'</small>':'')+'</div>';
+}
+
+function toolHTML(t){
+  return '<summary><span class="head"><span class="name">'+esc(t.name)+'</span><span class="desc">'+esc(t.desc)+'</span></span><span class="tag">'+esc(t.cat)+'</span></summary>'+
+  '<div class="body"><div class="fields">'+t.fields.map(f=>fieldHTML(t,f)).join('')+'</div>'+
+  '<div class="result" aria-live="polite"></div>'+
+  '<div class="actions"><button type="button" class="btn" data-copy>Copiar resultado</button></div>'+
+  '<div class="refs"><h3>Fuentes</h3><ol>'+t.refs.map(r=>'<li>'+(r[1]?'<a href="'+esc(r[1])+'" target="_blank" rel="noopener">'+esc(r[0])+'</a>':esc(r[0]))+'</li>').join('')+'</ol></div>'+
+  '<p class="meta">Versión: '+esc(t.version)+' · contrastado el '+VERIF+'</p></div>';
+}
+
+function readValues(t,root){
+  const v={},bad=[];
+  t.fields.forEach(f=>{
+    if(f.type==='heading')return;
+    const e=root.querySelector('#'+t.id+'__'+f.id);
+    if(f.type==='check'){v[f.id]=e.checked;return;}
+    if(f.type==='select'){v[f.id]=e.value===''?null:e.value;return;}
+    const raw=e.value.trim().replace(',','.');
+    if(raw===''){v[f.id]=null;return;}
+    let n=Number(raw);
+    if(!isFinite(n)){v[f.id]=null;bad.push(f.label+': ingrese un número.');return;}
+    if(f.units){const u=root.querySelector('#'+t.id+'__'+f.id+'-u');n=n*f.units[u.selectedIndex][1];}
+    if(f.range&&(n<f.range[0]||n>f.range[1])){v[f.id]=null;bad.push(f.label+': valor fuera del rango plausible ('+f.range[0]+' a '+f.range[1]+' '+(f.base||f.unit||'')+').');return;}
+    v[f.id]=n;
+  });
+  return {v,bad};
+}
+
+function render(t,root,state){
+  const out=root.querySelector('.result');
+  const {v,bad}=readValues(t,root);
+  state.text='';
+  if(bad.length){out.innerHTML='<p class="msg err">'+bad.map(esc).join('<br>')+'</p>';return;}
+  const r=Calc[t.calc](v);
+  if(r.error){out.innerHTML='<p class="msg err">'+esc(r.error)+'</p>';return;}
+  if(r.missing||r.missingText){
+    const labels=r.missingText||r.missing.map(id=>{const f=t.fields.find(x=>x.id===id);return f?f.label.toLowerCase():id;}).join(', ');
+    out.innerHTML='<p class="msg">Complete: '+esc(labels)+'.</p>';return;
+  }
+  out.innerHTML='<div class="tiles">'+r.tiles.map(x=>'<div class="tile '+(x.level||'')+'"><span class="tl">'+esc(x.label)+'</span><span class="tv">'+esc(x.value)+'</span><span class="ts">'+esc(x.sub||'')+'</span></div>').join('')+'</div>'+
+    '<ul class="notes">'+r.notes.map(n=>'<li>'+esc(n)+'</li>').join('')+'</ul>';
+  state.text=t.name+'\n'+r.tiles.map(x=>x.label+': '+x.value+(x.sub?' ('+x.sub+')':'')).join('\n')+'\n'+r.notes.join('\n')+
+    '\n— Calculado el '+new Date().toLocaleDateString('es-PY')+' con Calculadoras clínicas ('+t.version+'). Herramienta de apoyo; no reemplaza el juicio clínico.';
+}
+
+const list=document.getElementById('list');
+const cards=[];
+TOOLS.forEach(t=>{
+  const d=document.createElement('details');
+  d.className='tool';d.id=t.id;
+  d.innerHTML=toolHTML(t);
+  list.appendChild(d);
+  const state={text:''};
+  const rerender=()=>render(t,d,state);
+  d.addEventListener('input',rerender);
+  d.addEventListener('change',rerender);
+  d.querySelector('[data-copy]').addEventListener('click',e=>{
+    const b=e.currentTarget;
+    if(!state.text){b.textContent='Aún no hay resultado';setTimeout(()=>{b.textContent='Copiar resultado';},1500);return;}
+    let p;
+    try{p=navigator.clipboard.writeText(state.text);}catch(err){p=Promise.reject(err);}
+    Promise.resolve(p).then(()=>{b.textContent='Copiado';},()=>{b.textContent='No se pudo copiar';}).then(()=>{setTimeout(()=>{b.textContent='Copiar resultado';},1500);});
+  });
+  d.addEventListener('toggle',()=>{if(d.open){try{if(location.hash!=='#'+t.id)location.hash=t.id;}catch(err){}}});
+  rerender();
+  cards.push({t,d,hay:norm(t.name+' '+t.desc+' '+t.alias+' '+t.cat)});
+});
+
+let cat='Todas';
+const chipsEl=document.getElementById('chips');
+['Todas','Cardiología','Medicina interna'].forEach(c=>{
+  const b=document.createElement('button');
+  b.type='button';b.className='chip';b.textContent=c;b.setAttribute('aria-pressed',c===cat?'true':'false');
+  b.addEventListener('click',()=>{cat=c;[...chipsEl.children].forEach(x=>x.setAttribute('aria-pressed',x.textContent===c?'true':'false'));filter();});
+  chipsEl.appendChild(b);
+});
+const q=document.getElementById('q');
+function filter(){
+  const term=norm(q.value.trim());
+  let n=0;
+  cards.forEach(c=>{
+    const ok=(cat==='Todas'||c.t.cat===cat)&&(!term||c.hay.indexOf(term)>=0);
+    c.d.classList.toggle('is-hidden',!ok);
+    if(ok)n++;
+  });
+  document.getElementById('count').textContent=n+(n===1?' herramienta':' herramientas');
+  document.getElementById('empty').classList.toggle('is-hidden',n>0);
+}
+q.addEventListener('input',filter);
+filter();
+
+function openFromHash(){
+  const id=(location.hash||'').slice(1);
+  const c=cards.find(x=>x.t.id===id);
+  if(c){c.d.open=true;c.d.scrollIntoView({block:'start'});}
+}
+window.addEventListener('hashchange',openFromHash);
+if(!cards.some(x=>x.t.id===(location.hash||'').slice(1))) cards[0].d.open=true; else openFromHash();
+})();
+</script>
+</body>
+</html>
